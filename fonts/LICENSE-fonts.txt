@@ -1,0 +1,4 @@
+Playfair Display (Claus Eggers Sørensen) và Be Vietnam Pro (Lâm Bảo, Tony Le, Viet Anh Nguyen) dùng giấy phép SIL Open Font License 1.1.
+https://openfontlicense.org
+https://github.com/clauseggers/Playfair
+https://github.com/bettergui/BeVietnamPro

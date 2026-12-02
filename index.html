@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Đi chơi với anh nhé?</title>
+<style>
+  @font-face{font-family:"Playfair";src:url(fonts/PlayfairDisplay-Italic.ttf) format("truetype");font-style:italic;font-weight:400 900;font-display:block}
+  @font-face{font-family:"Playfair";src:url(fonts/PlayfairDisplay-Regular.ttf) format("truetype");font-style:normal;font-weight:400 900;font-display:block}
+  @font-face{font-family:"BVP";src:url(fonts/BeVietnamPro-Regular.ttf) format("truetype");font-weight:400;font-display:block}
+  @font-face{font-family:"BVP";src:url(fonts/BeVietnamPro-Medium.ttf) format("truetype");font-weight:500;font-display:block}
+  @font-face{font-family:"BVP";src:url(fonts/BeVietnamPro-SemiBold.ttf) format("truetype");font-weight:600;font-display:block}
+
+  :root{
+    --night:#1c0b26; --plum:#3a1846; --rose:#ff9ccf; --rose-2:#ffc6e3; --lilac:#c7a8ff;
+    --paper:#fff7f1; --ink:#3a2238; --ink-2:#7a5670; --gold:#f2c27b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:#fff;font-family:"BVP",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+  /* ---------- lớp nền ---------- */
+  #bg{position:fixed;inset:-6vmax;width:calc(100vw + 12vmax);height:calc(100vh + 12vmax);object-fit:cover;
+      filter:blur(40px) saturate(1.3) brightness(.5);opacity:0;transition:opacity 1.2s ease;z-index:0}
+  #bg.on{opacity:1}
+  .veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+        background:radial-gradient(ellipse at center,rgba(28,11,38,0) 35%,rgba(28,11,38,.8) 100%)}
+  #field{position:fixed;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity 2s ease}
+  #field.on{opacity:1}
+  #vid{position:fixed;left:50%;top:50%;width:min(100vw,100vh);height:min(100vw,100vh);transform:translate(-50%,-50%);
+       object-fit:contain;z-index:2;opacity:0;transition:opacity 1s ease;
+       box-shadow:0 0 0 1px rgba(255,198,227,.25),0 0 70px rgba(255,140,200,.35)}
+  #vid.on{opacity:1}
+  #petals{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+
+  /* ---------- màn mở đầu ---------- */
+  .intro{position:fixed;inset:0;z-index:4;display:grid;place-items:center;text-align:center;
+         background:radial-gradient(circle at 50% 42%,#5b2a6e 0%,var(--plum) 38%,var(--night) 78%);transition:opacity .9s ease}
+  .intro.gone{opacity:0;pointer-events:none}
+  .intro .kicker{font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--rose-2);opacity:.85;margin-bottom:22px}
+  .play{position:relative;display:inline-flex;align-items:center;gap:14px;padding:18px 34px 18px 22px;border-radius:999px;
+        background:linear-gradient(135deg,#ff8cc6 0%,#d79bff 100%);color:#fff;
+        font-family:"Playfair";font-style:italic;font-weight:500;font-size:clamp(22px,3.2vw,28px);
+        box-shadow:0 10px 30px rgba(255,120,190,.45),0 0 0 6px rgba(255,198,227,.12);animation:breathe 2.8s ease-in-out infinite;transition:transform .25s ease}
+  .play:hover{transform:translateY(-2px) scale(1.03)}
+  .play:active{transform:scale(.98)}
+  .play .ic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22)}
+  .play .ic svg{width:18px;height:18px;margin-left:3px;fill:#fff}
+  .intro .note{margin-top:18px;font-size:14px;color:var(--rose-2);opacity:.8}
+  .intro .note svg{width:14px;height:14px;vertical-align:-2px;margin-right:6px;fill:var(--rose)}
+  @keyframes breathe{0%,100%{box-shadow:0 10px 30px rgba(255,120,190,.35),0 0 0 6px rgba(255,198,227,.10)}
+                     50%{box-shadow:0 12px 40px rgba(255,120,190,.65),0 0 0 12px rgba(255,198,227,.06)}}
+
+  /* ---------- lá thư ---------- */
+  .letter{position:fixed;left:50%;top:50%;z-index:6;width:min(360px,78vw);aspect-ratio:3/2;
+          transform:translate(-50%,-50%);visibility:hidden;pointer-events:none;perspective:900px}
+  .letter.show{visibility:visible;pointer-events:auto;cursor:pointer}
+  .letter .body{position:absolute;inset:0;transform-origin:50% 100%;filter:drop-shadow(0 0 18px rgba(255,170,220,.75)) drop-shadow(0 0 42px rgba(199,168,255,.45))}
+  .letter.fly .body{animation:fly 2.2s cubic-bezier(.16,.84,.3,1) both}
+  .letter.float .body{animation:float 3.4s ease-in-out infinite}
+  .letter .glow{position:absolute;inset:-30%;border-radius:50%;
+          background:radial-gradient(closest-side,rgba(255,170,220,.55),rgba(199,168,255,.25) 55%,rgba(199,168,255,0));
+          animation:pulse 2.6s ease-in-out infinite;pointer-events:none}
+  .env-back,.env-front,.flap,.paper{position:absolute;left:0;right:0}
+  .env-back{inset:0;border-radius:12px;background:linear-gradient(180deg,#c9709f,#e29cc3)}
+  .paper{left:7%;right:7%;top:8%;bottom:6%;border-radius:8px;background:var(--paper);box-shadow:0 2px 10px rgba(80,20,60,.2);
+         display:flex;justify-content:center;padding-top:9%;transition:transform .8s cubic-bezier(.3,.7,.2,1) .4s}
+  .paper span{font-family:"Playfair";font-style:italic;color:#b8327c;font-size:clamp(18px,2.6vw,22px)}
+  .env-front{inset:0;border-radius:12px;background:linear-gradient(170deg,#ffe3f1,#f6c4df);
+             clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%)}
+  .flap{top:0;height:60%;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#ffd8ec,#f3b5d6);
+        clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transform:rotateX(0deg);backface-visibility:hidden;
+        transition:transform .6s ease;z-index:2}
+  .seal{position:absolute;left:50%;top:55%;width:54px;height:54px;transform:translate(-50%,-50%);z-index:3;
+        display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ff9fd0,#c03b86);
+        box-shadow:0 0 18px rgba(255,120,200,.85),inset 0 -3px 6px rgba(0,0,0,.2);transition:opacity .3s ease,transform .3s ease}
+  .seal svg{width:22px;height:22px;fill:#fff}
+  .letter.open .seal{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+  .letter.open .flap{transform:rotateX(180deg)}
+  .letter.open .paper{transform:translateY(-58%)}
+  .letter.leave{transition:opacity .6s ease,transform .6s ease;opacity:0;transform:translate(-50%,-56%) scale(1.08)}
+  @keyframes fly{0%{transform:translateY(80vh) scale(.55) rotate(-8deg);opacity:0}
+                 18%{opacity:1}
+                 70%{transform:translateY(-14px) scale(1.02) rotate(2deg)}
+                 100%{transform:translateY(0) scale(1) rotate(0)}}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-12px) rotate(1deg)}}
+  @keyframes pulse{0%,100%{opacity:.65;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+
+  /* ---------- thiệp ---------- */
+  .card{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:20px;visibility:hidden;opacity:0;transition:opacity .9s ease}
+  .card.on{visibility:visible;opacity:1}
+  .sheet{position:relative;width:min(540px,100%);max-height:calc(100vh - 40px);overflow:auto;
+         background:var(--paper);color:var(--ink);border-radius:22px;padding:clamp(24px,5vw,40px);
+         box-shadow:0 30px 80px rgba(20,0,30,.55),0 0 0 1px rgba(255,156,207,.35),0 0 60px rgba(255,156,207,.25)}
+  .sheet::before{content:"";position:absolute;inset:10px;border:1px dashed rgba(192,59,134,.28);border-radius:16px;pointer-events:none}
+  .sheet h1{margin:0;font-family:"Playfair";font-style:italic;font-weight:500;font-size:clamp(30px,5.4vw,40px);line-height:1.1;color:#b8327c}
+  .sheet .sub{margin:10px 0 22px;font-size:15px;color:var(--ink-2)}
+  .step{display:grid;grid-template-columns:78px 1fr;gap:14px;padding:16px 0;border-top:1px solid rgba(58,34,56,.1)}
+  .step .time{font-family:"BVP";font-weight:600;font-size:14.5px;color:#c03b86;line-height:1.4;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+  .step b{display:block;font-weight:600;font-size:16.5px;color:var(--ink);margin-bottom:3px}
+  .step p{margin:0;font-size:14.5px;line-height:1.55;color:var(--ink-2)}
+  .step a{color:#c03b86;font-weight:500;text-underline-offset:3px}
+  .sign{margin:18px 0 0;font-family:"Playfair";font-style:italic;font-size:18px;color:#b8327c;text-align:right}
+  .card .step,.card h1,.card .sub,.card .sign{opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease}
+  .card.on h1{transition-delay:.1s}.card.on .sub{transition-delay:.2s}
+  .card.on .step:nth-of-type(1){transition-delay:.3s}.card.on .step:nth-of-type(2){transition-delay:.4s}.card.on .step:nth-of-type(3){transition-delay:.5s}
+  .card.on .sign{transition-delay:.65s}
+  .card.on .step,.card.on h1,.card.on .sub,.card.on .sign{opacity:1;transform:none}
+
+  .hint{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));z-index:8;text-align:center;pointer-events:none;
+        font-family:"Playfair";font-style:italic;font-size:17px;color:var(--rose-2);opacity:0;transition:opacity .6s ease}
+  .hint.on{opacity:.9}
+
+  @media (prefers-reduced-motion:reduce){.play,.letter .glow{animation:none}}
+</style>
+</head>
+<body>
+<video id="bg" src="SevenRings-v5.mp4" muted playsinline preload="auto" aria-hidden="true"></video>
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="veil"></div>
+<video id="vid" src="SevenRings-v5.mp4" playsinline preload="auto"></video>
+<canvas id="petals" aria-hidden="true"></canvas>
+
+<section class="intro" id="intro">
+  <div>
+    <div class="kicker">Có thư cho em</div>
+    <button class="play" id="play" type="button">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+      Bấm để xem
+    </button>
+    <div class="note"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8.1 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.8 1.4-1.7 3-2.8 5-2.8 3.6 0 6 3.6 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>Bật loa lên nhé</div>
+  </div>
+</section>
+
+<div class="letter" id="letter" role="button" tabindex="-1" aria-label="Mở thư">
+  <div class="body">
+    <div class="glow"></div>
+    <div class="env-back"></div>
+    <div class="paper"><span>Gửi em</span></div>
+    <div class="env-front"></div>
+    <div class="flap"></div>
+    <div class="seal"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8.1 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.8 1.4-1.7 3-2.8 5-2.8 3.6 0 6 3.6 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg></div>
+  </div>
+</div>
+
+<section class="card" id="card" aria-live="polite">
+  <div class="sheet">
+    <h1>Đi chơi với anh nhé?</h1>
+    <p class="sub">Anh lên lịch sẵn rồi, em chỉ cần đi thôi.</p>
+
+    <div class="step">
+      <div class="time">17:50<br>20:00</div>
+      <div>
+        <b>Xem phim “Thế giới phép thuật”</b>
+        <p>CGV IPH (Indochina Plaza, Xuân Thủy, Cầu Giấy). <a href="https://www.cgv.vn/default/hexed.html" target="_blank" rel="noopener">Xem lịch chiếu</a></p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="time">Sau phim</div>
+      <div>
+        <b>Ăn uống, dạo shopping</b>
+        <p>Ở luôn IPH cho tiện, ăn gì em chọn.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="time">22:00<br>23:30</div>
+      <div>
+        <b>Chơi PS5 ở Gentric Station</b>
+        <p>Nguyễn Khánh Toàn, Nghĩa Đô, Hà Nội. Thua thì không được dỗi đâu đấy.</p>
+      </div>
+    </div>
+
+    <p class="sign">Hẹn em nhé. — Vũ</p>
+  </div>
+</section>
+
+<div class="hint" id="hint"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const vid = $('vid'), bg = $('bg'), intro = $('intro'), letter = $('letter'), card = $('card'), hint = $('hint');
+const field = $('field'), fctx = field.getContext('2d');
+const pc = $('petals'), pctx = pc.getContext('2d');
+const rnd = (a, b) => a + Math.random() * (b - a);
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  for (const c of [field, pc]) { c.width = W * DPR; c.height = H * DPR; c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0); }
+}
+addEventListener('resize', resize); resize();
+
+const PAL = [[255,156,207],[199,168,255],[255,198,227],[242,194,123],[255,130,180]];
+let phase = 'intro';   // intro → video → letter → card
+
+// ---------- cánh hoa rơi: khi video chạy chỉ rơi ở hai bên, không đè lên video ----------
+function videoRect() { const s = Math.min(W, H); return { x0: (W - s) / 2, x1: (W + s) / 2 }; }
+function newPetal(init) {
+  let x = rnd(0, W);
+  if (phase === 'video') { const r = videoRect(); if (r.x1 - r.x0 < W - 40) x = Math.random() < .5 ? rnd(0, r.x0) : rnd(r.x1, W); }
+  return { x, y: init ? rnd(-H, H) : rnd(-60, -20), s: rnd(6, 13), vy: rnd(28, 60), sway: rnd(10, 26), rot: rnd(0, 6.28), vr: rnd(-1.6, 1.6),
+           ph: rnd(0, 6.28), c: PAL[(Math.random() * PAL.length) | 0], a: rnd(.55, .9) };
+}
+const petals = Array.from({ length: 46 }, () => newPetal(true));
+const sparks = [];
+let lastP = performance.now();
+function drawPetals(now) {
+  const dt = Math.min(.05, (now - lastP) / 1000); lastP = now;
+  pctx.clearRect(0, 0, W, H);
+  const r = videoRect(), hideCenter = phase === 'video';
+  for (let i = 0; i < petals.length; i++) {
+    const p = petals[i];
+    p.y += p.vy * dt; p.x += Math.sin(now / 1000 + p.ph) * p.sway * dt; p.rot += p.vr * dt;
+    if (p.y > H + 30) { petals[i] = newPetal(false); continue; }
+    if (hideCenter && p.x > r.x0 - 8 && p.x < r.x1 + 8) continue;
+    pctx.save(); pctx.translate(p.x, p.y); pctx.rotate(p.rot);
+    const g = pctx.createLinearGradient(0, -p.s, 0, p.s);
+    g.addColorStop(0, `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${p.a})`); g.addColorStop(1, `rgba(255,240,248,${p.a * .7})`);
+    pctx.fillStyle = g;
+    pctx.beginPath(); pctx.moveTo(0, -p.s); pctx.quadraticCurveTo(p.s * .9, -p.s * .2, 0, p.s); pctx.quadraticCurveTo(-p.s * .9, -p.s * .2, 0, -p.s); pctx.fill();
+    pctx.restore();
+  }
+  if (Math.random() < .3) sparks.push({ x: rnd(0, W), y: rnd(0, H), l: 1 });
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i]; s.l -= dt * 1.4;
+    if (s.l <= 0) { sparks.splice(i, 1); continue; }
+    if (hideCenter && s.x > r.x0 && s.x < r.x1) continue;
+    const k = Math.sin(s.l * Math.PI);
+    pctx.fillStyle = `rgba(255,235,248,${k * .9})`;
+    pctx.beginPath(); pctx.arc(s.x, s.y, 1.8 * k + .3, 0, 6.283); pctx.fill();
+  }
+  requestAnimationFrame(drawPetals);
+}
+requestAnimationFrame(drawPetals);
+
+// ---------- thung lũng hoa phía sau thư và thiệp (vẽ lại từ đầu) ----------
+const FOCAL = 520, NEAR = .6, FAR = 60;
+const flowers = Array.from({ length: Math.min(650, Math.floor(innerWidth * innerHeight / 1900)) }, () => ({
+  x: rnd(-30, 30), y: rnd(-6, 2.2), z: rnd(NEAR, FAR), r: rnd(.18, .42), rot: rnd(0, 6.28),
+  n: 5 + ((Math.random() * 3) | 0), c: PAL[(Math.random() * PAL.length) | 0], ph: rnd(0, 6.28), tw: rnd(.5, 1.4) }));
+let travel = 0, lastF = 0, fieldOn = false;
+function drawField(now) {
+  if (!fieldOn) return;
+  const dt = lastF ? Math.min(.05, (now - lastF) / 1000) : 0; lastF = now; travel += dt * 1.4;
+  const g = fctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#12061a'); g.addColorStop(1, '#2a1033');
+  fctx.fillStyle = g; fctx.fillRect(0, 0, W, H);
+  const list = flowers.map(f => {
+    // màn hẹp (điện thoại) thu tiêu cự lại để thung lũng vẫn phủ kín bề ngang
+    const z = ((f.z - travel - NEAR) % (FAR - NEAR) + (FAR - NEAR)) % (FAR - NEAR) + NEAR, k = FOCAL * Math.max(.4, Math.min(1, W / 1000)) / z;
+    return { f, z, x: W / 2 + f.x * k, y: H * .58 + (f.y + 1.6) * k, k };
+  }).sort((a, b) => b.z - a.z);
+  fctx.globalCompositeOperation = 'lighter';
+  for (const { f, z, x, y, k } of list) {
+    const bloom = Math.min(1, Math.max(0, (14 - z) / 10)), size = f.r * k * (.35 + .65 * bloom);
+    if (size < .6 || x < -50 || x > W + 50 || y > H + 50) continue;
+    const a = (1 - Math.min(1, z / FAR) * .85) * (.35 + .65 * bloom), [r, gg, b] = f.c, gr = size * 3;
+    const rg = fctx.createRadialGradient(x, y, 0, x, y, gr);
+    rg.addColorStop(0, `rgba(${r},${gg},${b},${.45 * a})`); rg.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+    fctx.fillStyle = rg; fctx.beginPath(); fctx.arc(x, y, gr, 0, 6.283); fctx.fill();
+    fctx.save(); fctx.translate(x, y); fctx.rotate(f.rot + Math.sin(now / 1000 * f.tw + f.ph) * .12);
+    fctx.fillStyle = `rgba(${r},${gg},${b},${a})`;
+    for (let i = 0; i < f.n; i++) { fctx.rotate(6.283 / f.n); fctx.beginPath(); fctx.ellipse(0, -size * .6, size * .28, size * .55, 0, 0, 6.283); fctx.fill(); }
+    fctx.restore();
+  }
+  fctx.globalCompositeOperation = 'source-over';
+  requestAnimationFrame(drawField);
+}
+
+// ---------- trình tự ----------
+function setHint(t) { hint.textContent = t; hint.classList.toggle('on', !!t); }
+
+$('play').addEventListener('click', async () => {
+  try { await vid.play(); } catch (e) { setHint('Trình duyệt chặn phát video, bấm lại giúp anh nhé'); return; }
+  phase = 'video';
+  intro.classList.add('gone');
+  vid.classList.add('on'); bg.classList.add('on');
+  bg.currentTime = vid.currentTime; bg.play().catch(() => {});
+  setHint('');
+});
+// giữ bản mờ hai bên khớp với video chính
+vid.addEventListener('timeupdate', () => { if (Math.abs(bg.currentTime - vid.currentTime) > .3) bg.currentTime = vid.currentTime; });
+
+vid.addEventListener('ended', () => {
+  phase = 'letter';
+  vid.classList.remove('on'); bg.classList.remove('on'); bg.pause();
+  fieldOn = true; lastF = 0; requestAnimationFrame(drawField); field.classList.add('on');
+  letter.classList.add('show', 'fly');
+  letter.querySelector('.body').addEventListener('animationend', () => {
+    letter.classList.remove('fly'); letter.classList.add('float');
+    setHint('Bấm vào thư để mở nhé');
+  }, { once: true });
+});
+
+let opened = false;
+function openLetter() {
+  if (opened || !letter.classList.contains('show')) return;
+  opened = true; setHint('');
+  letter.classList.remove('float', 'fly');
+  letter.classList.add('open');
+  setTimeout(() => { letter.classList.add('leave'); phase = 'card'; card.classList.add('on'); }, 1450);  // thiệp hiện đè lúc thư mờ đi, không có khoảng trống
+  setTimeout(() => { letter.classList.remove('show'); }, 2100);
+}
+letter.addEventListener('click', openLetter);
+</script>
+</body>
+</html>
